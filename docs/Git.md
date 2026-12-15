@@ -79,4 +79,22 @@ git log --oneline --graph --decorate -12
 git diff --check
 ```
 
+
+## Créer un tag localement
+
+1. Tag annoté (recommandé) : enregistre l'auteur, la date et un message dans un objet
+```bash
+git tag -a v1.0 -m "Release version 1.0"
+```
+
+2. Tag léger : crée un simple pointeur vers le commit actuel sans métadonnées
+```bash
+git tag v1.0
+```
+
 Ne jamais committer `vendor/`, secrets ou les fichiers locaux ignorés. Garder les changements ciblés; éviter de reformater un fichier partagé entier.
+
+## Envoyer le tag vers le dépôt distant
+```bash
+git push origin tagName
+```
