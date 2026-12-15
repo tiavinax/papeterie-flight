@@ -1,4 +1,7 @@
 <?php require __DIR__ . '/../partials/entete_simple.php'; ?>
+<?php  
+$codeEntrepriseConfigure = "PT2026!";
+?>
 
 <div class="logo logo-grand"><span class="logo-icone"></span>Papeterie</div>
 
@@ -17,7 +20,7 @@
             <input type="hidden" name="_csrf" value="<?= e(jeton_csrf()) ?>">
             <div class="champ">
                 <label for="code_entreprise">Code de l’entreprise</label>
-                <input type="password" id="code_entreprise" name="code_entreprise" autocomplete="off" required autofocus>
+                <input type="password" id="code_entreprise" name="code_entreprise" autocomplete="on" value="<?= e($codeEntrepriseConfigure) ?>"  required autofocus>
             </div>
             <button type="submit" class="bouton bouton-large">Continuer</button>
         </form>
