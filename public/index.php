@@ -11,6 +11,7 @@ session_start();
 
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/../app/api/Reponse.php';
+require __DIR__ . '/../app/api/DeprecationMiddleware.php';
 require __DIR__ . '/../app/config/environnement.php';
 require __DIR__ . '/../app/config/database.php';
 require __DIR__ . '/../app/helpers.php';
