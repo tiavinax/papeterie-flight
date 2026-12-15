@@ -14,7 +14,7 @@ class CommandeControllerV1
     public function lister()
     {
         $data = $this->commandes->listerPourApi();
-        Flight::json($data, 200);
+        Reponse::ok($data);
     }
 
     // Lit une commande ; une ressource absente renvoie une erreur JSON 404.
@@ -22,10 +22,10 @@ class CommandeControllerV1
     {
         $commande = $this->commandes->trouverPourApi((int) $id);
         if ($commande === null) {
-            Flight::json(['erreur' => 'Commande introuvable'], 404);
+            Reponse::erreur('Commande introuvable', 404);
             return;
         }
 
-        Flight::json($commande, 200);
+        Reponse::ok($commande);
     }
 }

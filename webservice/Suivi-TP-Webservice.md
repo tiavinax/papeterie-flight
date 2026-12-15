@@ -15,8 +15,8 @@
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation | Fait | 06 | 962aefe |
 | 1 | Isoler le modèle | Fait | 01 | x |
-| 2 | Première route API v1 | En cours | | |
-| 3 | Codes HTTP et erreurs JSON | À faire | | |
+| 2 | Première route API v1 | Fait | 20 | b5ad467 |
+| 3 | Codes HTTP et erreurs JSON | Fait | | |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
@@ -45,8 +45,38 @@ Content-Length: 7079
 ```
 ### Partie 3 — 404 JSON
 
-```
-(commande + réponse)
+```bash
+curl -i http://localhost:8000/api/v1/commandes/99999
+
+HTTP/1.1 404 Not Found
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 07:54:41 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: PHPSESSID=cc13a5nc9dr4p70hu70ba9dqu4; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+Content-Length: 33
+
+{"erreur":"Commande introuvable"}
+
+curl -i http://localhost:8000/api/v1/inconnu 
+
+HTTP/1.1 404 Not Found
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 07:56:06 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: PHPSESSID=cd604g2lukicbf1laq00h48392; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+Content-Length: 30
+
+{"erreur":"Route introuvable"}
 ```
 
 ### Partie 4 — POST / PUT / DELETE

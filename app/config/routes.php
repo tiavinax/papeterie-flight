@@ -227,5 +227,11 @@ Flight::route('POST /corbeille/@type/@id/supprimer', function ($type, $id) use (
 
 // ----- Page introuvable -----
 Flight::map('notFound', function () {
+    $chemin = parse_url(Flight::request()->url, PHP_URL_PATH);
+    if ($chemin === '/api' || (is_string($chemin) && str_starts_with($chemin, '/api/'))) {
+        Reponse::erreur('Route introuvable', 404);
+        return;
+    }
+
     repondre_404();
 });
