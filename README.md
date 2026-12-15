@@ -43,7 +43,7 @@ Code l'entreprise : PT2026!
 | Route | Fonction |
 |---|---|
 | `/connexion`, `/inscription` | Authentification ; le formulaire d’inscription est précédé du code d’entreprise (`PAPETERIE_CODE_ENTREPRISE`) |
-| `/mot-de-passe-oublie` | Page d'information ; la réinitialisation par e-mail est abandonnée pour cette version |
+| `/mot-de-passe-oublie`, `/reset-mdp` | Demande et saisie d'un code de réinitialisation à usage unique ; le mode simulé affiche le code pour les essais locaux |
 | `/`, `/produits` | Catalogue public avec recherche, filtres, tri, pagination et liens vers les fiches |
 | `/tableau-de-bord` | Tableau de bord protégé (gestionnaire et utilisateur; l’utilisateur ne voit que ses commandes), page simple pour l’administrateur |
 | `/clients` | Recherche, filtre d’activité, tri et pagination |
@@ -57,6 +57,8 @@ Code l'entreprise : PT2026!
 | `/administration/comptes` | Attribuer les rôles (administrateur uniquement) |
 
 Le catalogue et les fiches produit sont publics. La commande reste réservée aux employés connectés, qui choisissent un client enregistré. Le rôle détermine les pages d'administration : `gestionnaire@papeterie.test` ouvre le tableau de bord et peut gérer le catalogue; `utilisateur@papeterie.test` peut gérer les fiches clients et saisir ses commandes; `admin@papeterie.test` gère les rôles. Les trois comptes de démonstration utilisent le mot de passe `PapeterieDemo!2026`.
+
+Pour le mode de démonstration de la réinitialisation, ajoutez `PAPETERIE_RESET_MODE=simule` dans `.env`. Le code est alors affiché après une demande valide afin de permettre l'essai local ; ne pas activer ce mode dans un environnement accessible à des utilisateurs. Le code expire après 30 minutes, n'est stocké qu'en hachage et ne peut servir qu'une fois. Les demandes sont limitées à trois par adresse sur une heure.
 
 Le mot de passe doit avoir au moins 8 caractères, avec une lettre et un chiffre. Les rôles sont contrôlés côté serveur sur chaque route. Une inscription publique crée toujours un compte `utilisateur`. La suppression des clients et produits est logique (réservée au gestionnaire, sans corbeille ni restauration au niveau 2; suppression définitive et journal d’audit prévus au niveau 3); la commande garde le prix unitaire enregistré lors de la vente. La création d’une commande valide et décrémente le stock dans une transaction; l’annulation remet les quantités en stock. Les formulaires de modification utilisent un jeton CSRF.
 

@@ -168,6 +168,80 @@ class AuthController
 
     public function motDePasseOublie()
     {
-        Flight::render('auth/mot-de-passe-oublie.php', ['titre' => 'Mot de passe oublié']);
+        Flight::render('auth/mot-de-passe-oublie.php', [
+            'titre' => 'Mot de passe oublié',
+            'erreur' => null,
+            'email' => '',
+            'demandeEnvoyee' => false,
+            'jetonDemo' => null,
+        ]);
+    }
+
+    public function demanderReinitialisation()
+    {
+        exiger_csrf();
+        $email = trim($_POST['email'] ?? '');
+        $jeton = null;
+        $emailValide = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+
+        if ($emailValide) {
+            $jeton = $this->utilisateurs->creerJetonReinitialisation($email);
+        }
+
+        // Le code n'est montré que pour le transport simulé local, jamais dans un envoi réel.
+        $modeSimule = getenv('PAPETERIE_RESET_MODE') === 'simule';
+        Flight::render('auth/mot-de-passe-oublie.php', [
+            'titre' => 'Mot de passe oublié',
+            'erreur' => !$emailValide
+                ? 'Saisis une adresse e-mail valide.' : null,
+            'email' => $email,
+            'demandeEnvoyee' => $emailValide,
+            'jetonDemo' => ($modeSimule && $jeton !== null) ? $jeton : null,
+        ]);
+    }
+
+    public function resetMdp()
+    {
+        Flight::render('auth/reset-mdp.php', [
+            'titre' => 'Réinitialiser le mot de passe',
+            'jeton' => trim($_GET['jeton'] ?? ''),
+            'erreur' => null,
+            'succes' => null,
+        ]);
+    }
+
+    public function traiterReinitialisation()
+    {
+        exiger_csrf();
+        $jeton = trim($_POST['jeton'] ?? '');
+        $motDePasse = $_POST['nouveau_mot_de_passe'] ?? '';
+
+        if (!mot_de_passe_valide($motDePasse)) {
+            Flight::render('auth/reset-mdp.php', [
+                'titre' => 'Réinitialiser le mot de passe',
+                'jeton' => $jeton,
+                'erreur' => 'Le mot de passe doit contenir au moins 8 caractères, avec une lettre et un chiffre.',
+                'succes' => null,
+            ]);
+            return;
+        }
+
+        $resultat = $this->utilisateurs->reinitialiserMotDePasse($jeton, $motDePasse);
+        if ($resultat !== 'valide') {
+            Flight::render('auth/reset-mdp.php', [
+                'titre' => 'Réinitialiser le mot de passe',
+                'jeton' => $jeton,
+                'erreur' => 'Ce code est invalide, expiré ou déjà utilisé. Demande un nouveau code.',
+                'succes' => null,
+            ]);
+            return;
+        }
+
+        Flight::render('auth/reset-mdp.php', [
+            'titre' => 'Mot de passe modifié',
+            'jeton' => '',
+            'erreur' => null,
+            'succes' => 'Ton mot de passe a été modifié. Tu peux maintenant te connecter.',
+        ]);
     }
 }

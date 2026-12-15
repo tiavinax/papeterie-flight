@@ -87,6 +87,26 @@ document.querySelectorAll('[data-oeil]').forEach(function (bouton) {
     });
 });
 
+// 6 bis. Copie un code de démonstration sans nécessiter de bibliothèque externe.
+document.querySelectorAll('[data-copier]').forEach(function (bouton) {
+    bouton.addEventListener('click', async function () {
+        var cible = document.getElementById(bouton.dataset.copier);
+        if (!cible) return;
+
+        try {
+            await navigator.clipboard.writeText(cible.textContent.trim());
+            bouton.querySelector('span').textContent = 'Copié';
+        } catch (erreur) {
+            var selection = window.getSelection();
+            var plage = document.createRange();
+            plage.selectNodeContents(cible);
+            selection.removeAllRanges();
+            selection.addRange(plage);
+            bouton.querySelector('span').textContent = 'Sélectionné';
+        }
+    });
+});
+
 // 7. Validation en direct : quand on quitte un champ, on affiche l'erreur ou une coche.
 document.querySelectorAll('form').forEach(function (formulaire) {
     formulaire.querySelectorAll('input[required], input[type=email], input[type=number], select[required], textarea').forEach(function (champ) {

@@ -227,6 +227,9 @@ input[readonly] { background: #f0eadc; border-color: var(--bordure); }
 .aide { font-size: 13px; color: var(--gris); margin: 6px 0 0; }
 .champ-erreur input, .champ-erreur select, .champ-erreur textarea { border-color: var(--terre); border-width: 2px; }
 .erreur { color: var(--terre); font-size: 13px; font-weight: 700; margin: 6px 0 0; }
+.jeton-simule { margin-top: 18px; padding: 14px; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--fond); }
+.champ-copie { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.champ-copie code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 10px; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 
 /* Barre de recherche et filtres */
 .filtres { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }

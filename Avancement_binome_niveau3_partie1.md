@@ -49,7 +49,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 11/12/26 | ETU1 |
 | Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
 | Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
 | Page de saisie du nouveau mot de passe | [ ] | … | … |

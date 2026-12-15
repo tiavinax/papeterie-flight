@@ -10,6 +10,28 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS jetons_reinitialisation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    jeton_hash TEXT NOT NULL UNIQUE,
+    cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expire_le TEXT NOT NULL,
+    utilise_le TEXT,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_jetons_reinitialisation_utilisateur_id
+    ON jetons_reinitialisation(utilisateur_id);
+
+CREATE TABLE IF NOT EXISTS demandes_reinitialisation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_hash TEXT NOT NULL,
+    demandee_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_demandes_reinitialisation_email_date
+    ON demandes_reinitialisation(email_hash, demandee_le);
+
 CREATE TABLE IF NOT EXISTS clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT NOT NULL,

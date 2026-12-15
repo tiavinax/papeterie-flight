@@ -5,14 +5,6 @@
 
 <section class="carte carte-etroite">
     <h1>Connexion</h1>
-
-    <?php if ($succes): ?>
-        <p class="alerte alerte-succes" role="status">✓ <?= e($succes) ?></p>
-    <?php endif; ?>
-    <?php if ($erreur): ?>
-        <p class="alerte alerte-erreur" role="alert" tabindex="-1" data-focus-erreur>✕ <?= e($erreur) ?></p>
-    <?php endif; ?>
-
     <form method="post" action="/connexion">
         <input type="hidden" name="_csrf" value="<?= e(jeton_csrf()) ?>">
 
@@ -28,10 +20,15 @@
         $aide = null;
         require __DIR__ . '/../partials/champ_mot_de_passe.php';
         ?>
-        <p class="aide">La réinitialisation du mot de passe par e-mail n’est pas proposée dans cette version.</p>
-
         <button type="submit" class="bouton bouton-large" data-attente="Connexion…">Se connecter</button>
     </form>
+     <?php if ($succes): ?>
+        <p class="alerte alerte-succes" role="status">✓ <?= e($succes) ?></p>
+    <?php endif; ?>
+    <?php if ($erreur): ?>
+        <p class="alerte alerte-erreur" role="alert" tabindex="-1" data-focus-erreur>✕ <?= e($erreur) ?></p>
+        <p class="aide aide-lien"><a href="/mot-de-passe-oublie"><strong>Mot de passe oublié ?</strong></a></p>
+    <?php endif; ?>
 
     <p class="pied-carte">Pas encore de compte ? <a href="/inscription"><strong>Créer un compte</strong></a></p>
 </section>

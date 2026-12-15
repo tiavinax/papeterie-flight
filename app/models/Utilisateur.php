@@ -100,4 +100,106 @@ class Utilisateur
         $requete->execute(['hash' => password_hash($nouveau, PASSWORD_DEFAULT), 'id' => $id]);
         return null;
     }
+
+    // Crée un jeton aléatoire. Seul son hachage est conservé en base.
+    // Retourne le jeton brut une seule fois, ou null si adresse inconnue / limite atteinte.
+    public function creerJetonReinitialisation($email)
+    {
+        $email = strtolower(trim($email));
+        $emailHash = hash('sha256', $email);
+        $utilisateur = $this->parEmail($email);
+
+        // Garder une trace de toutes les demandes évite de révéler si l'adresse existe.
+        $this->pdo->prepare(
+            "DELETE FROM demandes_reinitialisation WHERE demandee_le < datetime('now', '-1 day')"
+        )->execute();
+        $requete = $this->pdo->prepare(
+            'INSERT INTO demandes_reinitialisation (email_hash) VALUES (:email_hash)'
+        );
+        $requete->execute(['email_hash' => $emailHash]);
+
+        $requete = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM demandes_reinitialisation
+             WHERE email_hash = :email_hash AND demandee_le >= datetime('now', '-1 hour')"
+        );
+        $requete->execute(['email_hash' => $emailHash]);
+        if ((int) $requete->fetchColumn() > 3 || !$utilisateur) {
+            return null;
+        }
+
+        $this->pdo->prepare(
+            "UPDATE jetons_reinitialisation SET utilise_le = CURRENT_TIMESTAMP
+             WHERE utilisateur_id = :id AND utilise_le IS NULL"
+        )->execute(['id' => $utilisateur['id']]);
+
+        $jeton = bin2hex(random_bytes(32));
+        $requete = $this->pdo->prepare(
+            "INSERT INTO jetons_reinitialisation (utilisateur_id, jeton_hash, expire_le)
+             VALUES (:utilisateur_id, :jeton_hash, datetime('now', '+30 minutes'))"
+        );
+        $requete->execute([
+            'utilisateur_id' => $utilisateur['id'],
+            'jeton_hash' => hash('sha256', $jeton),
+        ]);
+
+        return $jeton;
+    }
+
+    // Change le mot de passe et consomme le jeton dans la même transaction.
+    // Renvoie valide, invalide, expire ou utilise.
+    public function reinitialiserMotDePasse($jeton, $nouveauMotDePasse)
+    {
+        $jetonHash = hash('sha256', (string) $jeton);
+        $requete = $this->pdo->prepare(
+            'SELECT id, utilisateur_id, expire_le, utilise_le
+             FROM jetons_reinitialisation WHERE jeton_hash = :jeton_hash'
+        );
+        $requete->execute(['jeton_hash' => $jetonHash]);
+        $enregistrement = $requete->fetch();
+
+        if (!$enregistrement) {
+            return 'invalide';
+        }
+        if ($enregistrement['utilise_le'] !== null) {
+            return 'utilise';
+        }
+        if (strtotime($enregistrement['expire_le']) <= time()) {
+            return 'expire';
+        }
+        if (!mot_de_passe_valide($nouveauMotDePasse)) {
+            return 'mot_de_passe_invalide';
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $requete = $this->pdo->prepare(
+                "UPDATE jetons_reinitialisation SET utilise_le = CURRENT_TIMESTAMP
+                 WHERE id = :id AND utilise_le IS NULL AND expire_le > CURRENT_TIMESTAMP"
+            );
+            $requete->execute(['id' => $enregistrement['id']]);
+            if ($requete->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return 'utilise';
+            }
+
+            $requete = $this->pdo->prepare(
+                'UPDATE utilisateurs SET mot_de_passe_hash = :hash WHERE id = :id'
+            );
+            $requete->execute([
+                'hash' => password_hash($nouveauMotDePasse, PASSWORD_DEFAULT),
+                'id' => $enregistrement['utilisateur_id'],
+            ]);
+            if ($requete->rowCount() !== 1) {
+                throw new RuntimeException('Le compte associé au jeton est introuvable.');
+            }
+
+            $this->pdo->commit();
+            return 'valide';
+        } catch (Throwable $erreur) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $erreur;
+        }
+    }
 }

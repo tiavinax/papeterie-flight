@@ -27,8 +27,17 @@ Flight::route('POST /inscription', function () use ($auth) {
 Flight::route('GET /mot-de-passe-oublie', function () use ($auth) {
     $auth->motDePasseOublie();
 });
+Flight::route('POST /mot-de-passe-oublie', function () use ($auth) {
+    $auth->demanderReinitialisation();
+});
 Flight::route('POST /deconnexion', function () use ($auth) {
     $auth->deconnexion();
+});
+Flight::route('GET /reset-mdp', function () use ($auth) {
+    $auth->resetMdp();
+});
+Flight::route('POST /reset-mdp', function () use ($auth) {
+    $auth->traiterReinitialisation();
 });
 
 // ----- Catalogue public, tableau de bord et profil -----
