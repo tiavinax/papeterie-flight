@@ -14,7 +14,7 @@ class CommandeControllerV1
     public function lister()
     {
         $data = $this->commandes->listerPourApi();
-        Reponse::ok($data);
+        Reponse::ok(array_map([CommandePresenterV1::class, 'presenter'], $data));
     }
 
     // Lit une commande ; une ressource absente renvoie une erreur JSON 404.
@@ -26,7 +26,7 @@ class CommandeControllerV1
             return;
         }
 
-        Reponse::ok($commande);
+        Reponse::ok(CommandePresenterV1::presenter($commande));
     }
 
     // Crée une commande à partir d'un client et de lignes produit.
@@ -75,7 +75,7 @@ class CommandeControllerV1
         }
 
         Flight::response()->header('Location', '/api/v1/commandes/' . $id);
-        Reponse::ok($this->commandes->trouverPourApi($id), 201);
+        Reponse::ok(CommandePresenterV1::presenter($this->commandes->trouverPourApi($id)), 201);
     }
 
     // Modifie le statut en respectant les transitions métier et l'historique.
@@ -120,7 +120,7 @@ class CommandeControllerV1
             return;
         }
 
-        Reponse::ok($this->commandes->trouverPourApi((int) $id));
+        Reponse::ok(CommandePresenterV1::presenter($this->commandes->trouverPourApi((int) $id)));
     }
 
     // DELETE annule la commande et conserve les données et l'historique.

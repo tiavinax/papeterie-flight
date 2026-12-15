@@ -21,7 +21,10 @@ require __DIR__ . '/../app/models/Utilisateur.php';
 require __DIR__ . '/../app/models/Client.php';
 require __DIR__ . '/../app/models/Produit.php';
 require __DIR__ . '/../app/models/Commande.php';
+require __DIR__ . '/../app/api/v1/CommandePresenterV1.php';
 require __DIR__ . '/../app/api/v1/CommandeControllerV1.php';
+require __DIR__ . '/../app/api/v2/CommandePresenterV2.php';
+require __DIR__ . '/../app/api/v2/CommandeControllerV2.php';
 require __DIR__ . '/../app/controllers/AccueilController.php';
 require __DIR__ . '/../app/controllers/AuthController.php';
 require __DIR__ . '/../app/controllers/ClientController.php';
@@ -48,6 +51,7 @@ $modeleClient = new Client($pdo);
 $modeleProduit = new Produit($pdo);
 $modeleCommande = new Commande($pdo);
 $commandesApiV1 = new CommandeControllerV1($modeleCommande);
+$commandesApiV2 = new CommandeControllerV2($modeleCommande);
 
 // Contrôleurs
 $accueil = new AccueilController($modeleClient, $modeleProduit, $modeleCommande);

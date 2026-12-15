@@ -346,9 +346,35 @@ class Commande
     }
 
     // Liste les commandes et leurs lignes pour l'API, dans une seule requête jointe.
-    public function listerPourApi()
+    public function listerPourApi(?string $statut = null, ?int $limite = null, int $decalage = 0): array
     {
-        return $this->chargerPourApi();
+        return $this->lister($statut, $limite, $decalage);
+    }
+
+    // Liste les commandes avec des filtres et une pagination facultatifs (API v2).
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        return $this->chargerPourApi(null, $statut, $limite, $decalage);
+    }
+
+    // Compte les commandes, éventuellement limitées à un statut.
+    public function compterPourApi(?string $statut = null): int
+    {
+        return $this->compter($statut);
+    }
+
+    public function compter(?string $statut = null): int
+    {
+        $sql = 'SELECT COUNT(*) FROM commandes';
+        $parametres = [];
+        if ($statut !== null) {
+            $sql .= ' WHERE statut = :statut';
+            $parametres['statut'] = $statut;
+        }
+
+        $requete = $this->pdo->prepare($sql);
+        $requete->execute($parametres);
+        return (int) $requete->fetchColumn();
     }
 
     // Retourne une commande avec ses lignes pour l'API, ou null si elle n'existe pas.
@@ -358,8 +384,28 @@ class Commande
         return $commandes[0] ?? null;
     }
 
-    private function chargerPourApi($id = null)
+    private function chargerPourApi($id = null, ?string $statut = null, ?int $limite = null, int $decalage = 0)
     {
+        $conditions = [];
+        $parametres = [];
+        if ($id !== null) {
+            $conditions[] = 'c_page.id = :id';
+            $parametres['id'] = $id;
+        }
+        if ($statut !== null) {
+            $conditions[] = 'c_page.statut = :statut';
+            $parametres['statut'] = $statut;
+        }
+
+        $selectionCommandes = 'SELECT c_page.id FROM commandes c_page';
+        if ($conditions !== []) {
+            $selectionCommandes .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+        $selectionCommandes .= ' ORDER BY c_page.cree_le DESC, c_page.id DESC';
+        if ($limite !== null) {
+            $selectionCommandes .= ' LIMIT :limite OFFSET :decalage';
+        }
+
         $sql = 'SELECT c.id, c.statut, c.cree_le, c.utilisateur_id,
                        cl.id AS client_id, cl.nom AS client,
                        u.nom AS utilisateur,
@@ -368,16 +414,19 @@ class Commande
                 JOIN clients cl ON cl.id = c.client_id
                 JOIN utilisateurs u ON u.id = c.utilisateur_id
                 LEFT JOIN lignes_commande l ON l.commande_id = c.id
-                LEFT JOIN produits p ON p.id = l.produit_id';
-        $parametres = [];
-        if ($id !== null) {
-            $sql .= ' WHERE c.id = :id';
-            $parametres['id'] = $id;
-        }
-        $sql .= ' ORDER BY c.cree_le DESC, c.id DESC, p.nom';
+                LEFT JOIN produits p ON p.id = l.produit_id
+                WHERE c.id IN (' . $selectionCommandes . ')
+                ORDER BY c.cree_le DESC, c.id DESC, p.nom';
 
         $requete = $this->pdo->prepare($sql);
-        $requete->execute($parametres);
+        foreach ($parametres as $nom => $valeur) {
+            $requete->bindValue(':' . $nom, $valeur, is_int($valeur) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        if ($limite !== null) {
+            $requete->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+            $requete->bindValue(':decalage', max(0, $decalage), PDO::PARAM_INT);
+        }
+        $requete->execute();
 
         $commandes = [];
         foreach ($requete->fetchAll() as $ligne) {

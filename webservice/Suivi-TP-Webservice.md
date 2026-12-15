@@ -20,7 +20,7 @@
 | 4 | POST, PUT, DELETE | Fait | 40 | a2171fb |
 | 5 | Validation et format d'erreur v1 | Fait | 30 | a751246 |
 | 6 | Pourquoi versionner (exercice) | Fait | 25 | 3635b86 |
-| 7 | Version 2 | À faire | | |
+| 7 | Version 2 | En cours | 30 | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
@@ -185,8 +185,26 @@ Le versionnement permet de faire évoluer l’API tout en laissant aux clients e
 
 ### Partie 7 — Liste v2 avec pagination et filtre
 
-```
-(commande + réponse)
+```bash
+curl -i "http://localhost:8000/api/v2/commandes?page=1&limite=5&statut=payee"
+
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 08:58:43 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: PHPSESSID=vhav31vhjm2g7phl0ilfgs8cfl; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+Content-Length: 696
+
+{"data":[{"id":21,"client":"Coll\u00e8ge Saint-Michel","montant":{"valeur":3500,"devise":"MGA"},"statut":"payee","date_commande":"2026-12-15"},{"id":19,"client":"Coll\u00e8ge Saint-Michel","montant":{"valeur":22700,"devise":"MGA"},"statut":"payee","date_commande":"2026-12-08"},{"id":8,"client":"Imprimerie Fanilo","montant":{"valeur":36000,"devise":"MGA"},"statut":"payee","date_commande":"2026-12-02"},{"id":7,"client":"Librairie Soa","montant":{"valeur":164000,"devise":"MGA"},"statut":"payee","date_commande":"2026-12-01"},{"id":6,"client":"Association lafatra","montant":{"valeur":69000,"devise":"MGA"},"statut":"payee","date_commande":"2026-11-28"}],"meta":{"page":1,"limite":5,"total":13}}
+
+curl -s  http://localhost:8000/api/v1/commandes
+
+[{"id":21,"statut":"payee","cree_le":"2026-12-15 00:00:00","utilisateur_id":2,"client_id":8,"client":"Coll\u00e8ge Saint-Michel","utilisateur":"Voahangy Rasoanaivo","lignes":[{"produit_id":1,"nom":"Cahier A4 96 pages","quantite":1,"prix_unitaire":3500,"total":3500}],"total":3500},
 ```
 
 ### Partie 8 — En-têtes de dépréciation sur la v1

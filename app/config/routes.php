@@ -228,6 +228,10 @@ Flight::route('POST /corbeille/@type/@id/supprimer', function ($type, $id) use (
 // ----- Page introuvable -----
 Flight::map('notFound', function () {
     $chemin = parse_url(Flight::request()->url, PHP_URL_PATH);
+    if ($chemin === '/api/v2' || (is_string($chemin) && str_starts_with($chemin, '/api/v2/'))) {
+        Reponse::erreurV2('NOT_FOUND', 'Route introuvable', [], 404);
+        return;
+    }
     if ($chemin === '/api' || (is_string($chemin) && str_starts_with($chemin, '/api/'))) {
         Reponse::erreur('Route introuvable', 404);
         return;
