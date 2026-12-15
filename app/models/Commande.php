@@ -205,7 +205,7 @@ class Commande
     }
 
     // Ajoute une ligne à l'historique des statuts (ancien = null à la création).
-    private function noterStatut($commandeId, $ancien, $nouveau, $utilisateurId)
+    private function noterStatut($commandeId, $ancien, $nouveau, $utilisateurId, $date = null)
     {
         $this->pdo->prepare(
             'INSERT INTO historique_statuts_commande (commande_id, ancien_statut, nouveau_statut, utilisateur_id, cree_le)
@@ -215,7 +215,7 @@ class Commande
             'ancien' => $ancien,
             'nouveau' => $nouveau,
             'utilisateur' => $utilisateurId,
-            'date' => date('Y-m-d H:i:s'),
+            'date' => $date ?? date('Y-m-d H:i:s'),
         ]);
     }
 
@@ -339,10 +339,13 @@ class Commande
     // Enregistre une commande et retire les quantités du stock.
     // $lignes : liste de ['produit_id' => ..., 'quantite' => ...].
     // Lance une Exception (avec un message lisible) si quelque chose ne va pas.
-    public function creer($clientId, $utilisateurId, $lignes)
+    public function creer($clientId, $utilisateurId, $lignes, $creeLe = null)
     {
         if ($lignes === []) {
             throw new Exception('Ajoute au moins un article à la commande.');
+        }
+        if ($creeLe === null) {
+            $creeLe = date('Y-m-d H:i:s');
         }
 
         // La transaction annule tout si une des étapes échoue.
@@ -356,11 +359,16 @@ class Commande
             }
 
             $requete = $this->pdo->prepare(
-                "INSERT INTO commandes (client_id, utilisateur_id, statut) VALUES (:client, :utilisateur, 'en_cours')"
+                "INSERT INTO commandes (client_id, utilisateur_id, statut, cree_le)
+                 VALUES (:client, :utilisateur, 'en_cours', :cree_le)"
             );
-            $requete->execute(['client' => $clientId, 'utilisateur' => $utilisateurId]);
+            $requete->execute([
+                'client' => $clientId,
+                'utilisateur' => $utilisateurId,
+                'cree_le' => $creeLe,
+            ]);
             $commandeId = (int) $this->pdo->lastInsertId();
-            $this->noterStatut($commandeId, null, 'en_cours', $utilisateurId);
+            $this->noterStatut($commandeId, null, 'en_cours', $utilisateurId, $creeLe);
 
             foreach ($lignes as $ligne) {
                 $requete = $this->pdo->prepare('SELECT nom, prix, stock FROM produits WHERE id = :id AND supprime_le IS NULL');

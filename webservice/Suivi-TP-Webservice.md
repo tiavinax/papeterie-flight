@@ -17,7 +17,7 @@
 | 1 | Isoler le modèle | Fait | 01 | x |
 | 2 | Première route API v1 | Fait | 20 | b5ad467 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 30 |4478d4e |
-| 4 | POST, PUT, DELETE | À faire | | |
+| 4 | POST, PUT, DELETE | Fait | 40 | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
@@ -53,7 +53,7 @@ Host: localhost:8000
 Date: Tue, 15 Dec 2026 07:54:41 GMT
 Connection: close
 X-Powered-By: PHP/8.3.6
-Set-Cookie: PHPSESSID=cc13a5nc9dr4p70hu70ba9dqu4; path=/
+Set-Cookie: PHPSESSID=<masqué>; path=/
 Expires: Thu, 19 Nov 1981 08:52:00 GMT
 Cache-Control: no-store, no-cache, must-revalidate
 Pragma: no-cache
@@ -69,7 +69,7 @@ Host: localhost:8000
 Date: Tue, 15 Dec 2026 07:56:06 GMT
 Connection: close
 X-Powered-By: PHP/8.3.6
-Set-Cookie: PHPSESSID=cd604g2lukicbf1laq00h48392; path=/
+Set-Cookie: PHPSESSID=<masqué>; path=/
 Expires: Thu, 19 Nov 1981 08:52:00 GMT
 Cache-Control: no-store, no-cache, must-revalidate
 Pragma: no-cache
@@ -84,6 +84,69 @@ Content-Length: 30
 ```
 (commandes + codes de statut obtenus)
 ```
+**Creation de commande**
+```bash
+curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H 'Content-Type: application/json' \
+  -b 'PHPSESSID=<cookie de session masqué>' \
+  -d '{"client_id":8,"lignes":[{"produit_id":1,"quantite":1}],"statut":"en_cours","cree_le":"2026-12-15"}'
+
+  HTTP/1.1 201 Created
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 08:16:52 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Location: /api/v1/commandes/21
+Content-Type: application/json
+Content-Length: 282
+
+{"id":21,"statut":"en_cours","cree_le":"2026-12-15 00:00:00","utilisateur_id":2,"client_id":8,"client":"Coll\u00e8ge Saint-Michel","utilisateur":"Voahangy Rasoanaivo","lignes":[{"produit_id":1,"nom":"Cahier A4 96 pages","quantite":1,"prix_unitaire":3500,"total":3500}],"total":3500}
+```
+
+**Mise à jour du statut** 
+
+```bash
+curl -i -X PUT http://localhost:8000/api/v1/commandes/21 \
+  -H 'Content-Type: application/json' \
+  -b 'PHPSESSID=3jh1o4217ik79iv8iheoq2hpqv' \
+  -d '{"statut":"payee"}'
+
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 08:24:28 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+Content-Length: 279
+
+{"id":21,"statut":"payee","cree_le":"2026-12-15 00:00:00","utilisateur_id":2,"client_id":8,"client":"Coll\u00e8ge Saint-Michel","utilisateur":"Voahangy Rasoanaivo","lignes":[{"produit_id":1,"nom":"Cahier A4 96 pages","quantite":1,"prix_unitaire":3500,"total":3500}],"total":3500}
+```
+
+**Suppression logique (annulation)** 
+
+```bash
+curl -i -X DELETE http://localhost:8000/api/v1/commandes/9 \
+  -b 'PHPSESSID=3jh1o4217ik79iv8iheoq2hpqv'
+
+HTTP/1.1 204 No Content
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 08:25:56 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-type: text/html; charset=UTF-8
+
+```
+
+Le status du commande devient annulée, le stock est restauré et l'historique est conservé.
 
 ### Partie 5 — Validation (400)
 
