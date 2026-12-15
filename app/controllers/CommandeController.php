@@ -78,38 +78,43 @@ class CommandeController
             return;
         }
 
-        $clientId = filter_var($_POST['client_id'] ?? null, FILTER_VALIDATE_INT);
-        $produits = $_POST['produit_id'] ?? [];
-        $quantites = $_POST['quantite'] ?? [];
+        $produits = $_POST['produit_id'] ?? null;
+        $quantites = $_POST['quantite'] ?? null;
+        $lignesRecues = null;
+        if (is_array($produits) && is_array($quantites)) {
+            $lignesRecues = [];
+            $indices = array_unique(array_merge(array_keys($produits), array_keys($quantites)));
+            foreach ($indices as $i) {
+                $produitId = $produits[$i] ?? '';
+                $quantite = $quantites[$i] ?? '';
+                if (($produitId === '' || $produitId === null) && ($quantite === '' || $quantite === null)) {
+                    continue;
+                }
+                $lignesRecues[] = ['produit_id' => $produitId, 'quantite' => $quantite];
+            }
+        }
 
-        if ($clientId === false || $clientId === null || $clientId < 1) {
-            $this->afficherFormulaire('Choisis un client valide.', $_POST);
+        $donnees = [
+            'client_id' => $_POST['client_id'] ?? null,
+            'lignes' => $lignesRecues,
+            'statut' => 'en_cours',
+            'cree_le' => date('Y-m-d H:i:s'),
+        ];
+        $erreurs = Commande::valider($donnees, 'creation');
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            $this->afficherFormulaire($champ . ' : ' . $erreurs[$champ], $_POST);
             return;
         }
-        if (!is_array($produits) || !is_array($quantites)) {
-            $this->afficherFormulaire('Les articles de la commande sont invalides.', $_POST);
-            return;
-        }
+
+        $clientId = (int) $donnees['client_id'];
 
         // On regroupe les lignes : si un produit est choisi deux fois, les quantités s'additionnent.
         $lignes = [];
-        foreach ($produits as $i => $produitId) {
-            $quantiteBrute = $quantites[$i] ?? '';
-            if (($produitId === '' || $produitId === null) && ($quantiteBrute === '' || $quantiteBrute === null)) {
-                continue; // ligne vide du formulaire
-            }
-            $produitIdValide = filter_var($produitId, FILTER_VALIDATE_INT);
-            $quantiteValide = filter_var($quantiteBrute, FILTER_VALIDATE_INT);
-            if ($produitIdValide === false || $produitIdValide === null || $produitIdValide < 1
-                || $quantiteValide === false || $quantiteValide === null || $quantiteValide < 1) {
-                $this->afficherFormulaire('Chaque article doit avoir un produit et une quantité supérieure à 0.', $_POST);
-                return;
-            }
-            if (($lignes[$produitIdValide] ?? 0) > PHP_INT_MAX - $quantiteValide) {
-                $this->afficherFormulaire('La quantité totale d’un produit dépasse la limite autorisée.', $_POST);
-                return;
-            }
-            $lignes[$produitIdValide] = ($lignes[$produitIdValide] ?? 0) + $quantiteValide;
+        foreach ($lignesRecues as $ligne) {
+            $produitId = (int) $ligne['produit_id'];
+            $quantite = (int) $ligne['quantite'];
+            $lignes[$produitId] = ($lignes[$produitId] ?? 0) + $quantite;
         }
 
         $liste = [];
@@ -118,7 +123,12 @@ class CommandeController
         }
 
         try {
-            $id = $this->commandes->creer($clientId, $_SESSION['utilisateur']['id'], $liste);
+            $id = $this->commandes->creer(
+                $clientId,
+                $_SESSION['utilisateur']['id'],
+                $liste,
+                $donnees['cree_le']
+            );
         } catch (Exception $erreur) {
             $this->afficherFormulaire($erreur->getMessage(), $_POST);
             return;
@@ -153,6 +163,11 @@ class CommandeController
         if (!$commande) {
             repondre_404('Cette commande est introuvable.');
             return;
+        }
+        $erreurs = Commande::valider(['statut' => $statut], 'statut');
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            Flight::halt(400, $champ . ' : ' . $erreurs[$champ]);
         }
         // Transition contrôlée côté serveur : le formulaire HTML ne fait pas foi.
         if (!Commande::transitionPossible($commande['statut'], $statut)) {

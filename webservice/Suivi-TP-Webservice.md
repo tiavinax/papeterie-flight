@@ -18,7 +18,7 @@
 | 2 | Première route API v1 | Fait | 20 | b5ad467 |
 | 3 | Codes HTTP et erreurs JSON | Fait | 30 |4478d4e |
 | 4 | POST, PUT, DELETE | Fait | 40 | a2171fb |
-| 5 | Validation et format d'erreur v1 | À faire | | |
+| 5 | Validation et format d'erreur v1 | Fait | 30 | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
@@ -150,8 +150,24 @@ Le status du commande devient annulée, le stock est restauré et l'historique e
 
 ### Partie 5 — Validation (400)
 
-```
-(commande + réponse)
+```bash
+curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H 'Content-Type: application/json' \
+  -b 'PHPSESSID=3jh1o4217ik79iv8iheoq2hpqv' \
+  -d '{"client_id":0,"lignes":[{"produit_id":1,"quantite":1}],"statut":"en_cours","cree_le":"2026-12-15"}'
+
+HTTP/1.1 400 Bad Request
+Host: localhost:8000
+Date: Tue, 15 Dec 2026 08:37:34 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+Content-Length: 59
+
+{"erreur":"client_id : identifiant entier positif attendu"}
 ```
 
 ### Partie 7 — Liste v2 avec pagination et filtre

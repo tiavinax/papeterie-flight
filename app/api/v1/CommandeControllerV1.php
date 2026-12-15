@@ -42,35 +42,22 @@ class CommandeControllerV1
             return;
         }
 
-        $clientId = filter_var($data['client_id'] ?? null, FILTER_VALIDATE_INT);
-        $lignesRecues = $data['lignes'] ?? null;
-        $statut = $data['statut'] ?? null;
-        $creeLe = $this->normaliserDateCreation($data['cree_le'] ?? null);
-        if ($clientId === false || $clientId === null || $clientId < 1 || !is_array($lignesRecues) || $lignesRecues === []) {
-            Reponse::erreur('client_id et lignes valides sont obligatoires', 400);
-            return;
-        }
-        if ($statut !== 'en_cours' || $creeLe === null) {
-            Reponse::erreur('statut doit être en_cours et cree_le doit être une date valide', 400);
+        $erreurs = Commande::valider($data, 'creation');
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            Reponse::erreur($champ . ' : ' . $erreurs[$champ], 400);
             return;
         }
 
         $lignes = [];
-        foreach ($lignesRecues as $ligne) {
-            if (!is_array($ligne)) {
-                Reponse::erreur('Chaque ligne doit contenir un produit_id et une quantite', 400);
-                return;
-            }
-
-            $produitId = filter_var($ligne['produit_id'] ?? null, FILTER_VALIDATE_INT);
-            $quantite = filter_var($ligne['quantite'] ?? null, FILTER_VALIDATE_INT);
-            if ($produitId === false || $produitId === null || $produitId < 1
-                || $quantite === false || $quantite === null || $quantite < 1) {
-                Reponse::erreur('Chaque ligne doit contenir un produit_id et une quantite valides', 400);
-                return;
-            }
-            $lignes[] = ['produit_id' => $produitId, 'quantite' => $quantite];
+        foreach ($data['lignes'] as $ligne) {
+            $lignes[] = [
+                'produit_id' => (int) $ligne['produit_id'],
+                'quantite' => (int) $ligne['quantite'],
+            ];
         }
+        $clientId = (int) $data['client_id'];
+        $creeLe = Commande::normaliserDateCreation($data['cree_le']);
 
         try {
             $id = $this->commandes->creer(
@@ -110,11 +97,13 @@ class CommandeControllerV1
             return;
         }
 
-        $statut = $data['statut'] ?? null;
-        if (!in_array($statut, ['payee', 'annulee'], true)) {
-            Reponse::erreur('Statut invalide ; valeurs possibles : payee, annulee', 400);
+        $erreurs = Commande::valider($data, 'statut');
+        if ($erreurs !== []) {
+            $champ = array_key_first($erreurs);
+            Reponse::erreur($champ . ' : ' . $erreurs[$champ], 400);
             return;
         }
+        $statut = $data['statut'];
 
         try {
             $modifiee = $this->commandes->changerStatut(
@@ -194,24 +183,4 @@ class CommandeControllerV1
         return true;
     }
 
-    private function normaliserDateCreation($date): ?string
-    {
-        if (!is_string($date)) {
-            return null;
-        }
-
-        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parties)) {
-            if (!checkdate((int) $parties[2], (int) $parties[3], (int) $parties[1])) {
-                return null;
-            }
-            return $date . ' 00:00:00';
-        }
-
-        if (preg_match('/^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/', $date, $parties)
-            && checkdate((int) $parties[2], (int) $parties[3], (int) $parties[1])) {
-            return $date;
-        }
-
-        return null;
-    }
 }

@@ -33,6 +33,84 @@ class Commande
         $this->pdo = $pdo;
     }
 
+    // Valide les données de création ou le statut d'une commande, partagé par le web et l'API.
+    public static function valider(array $data, string $operation = 'creation'): array
+    {
+        $erreurs = [];
+
+        if ($operation === 'creation') {
+            $clientId = filter_var($data['client_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($clientId === false || $clientId === null || $clientId < 1) {
+                $erreurs['client_id'] = 'identifiant entier positif attendu';
+            }
+
+            $lignes = $data['lignes'] ?? null;
+            if (!is_array($lignes) || $lignes === []) {
+                $erreurs['lignes'] = 'au moins une ligne est obligatoire';
+            } else {
+                $quantitesParProduit = [];
+                foreach ($lignes as $ligne) {
+                    if (!is_array($ligne)) {
+                        $erreurs['lignes'] = 'produit_id et quantite valides attendus';
+                        break;
+                    }
+
+                    $produitId = filter_var($ligne['produit_id'] ?? null, FILTER_VALIDATE_INT);
+                    $quantite = filter_var($ligne['quantite'] ?? null, FILTER_VALIDATE_INT);
+                    if ($produitId === false || $produitId === null || $produitId < 1
+                        || $quantite === false || $quantite === null || $quantite < 1) {
+                        $erreurs['lignes'] = 'produit_id et quantite entiers positifs attendus';
+                        break;
+                    }
+
+                    $quantiteExistante = $quantitesParProduit[$produitId] ?? 0;
+                    if ($quantite > PHP_INT_MAX - $quantiteExistante) {
+                        $erreurs['lignes'] = 'quantite totale hors limites';
+                        break;
+                    }
+                    $quantitesParProduit[$produitId] = $quantiteExistante + $quantite;
+                }
+            }
+
+            if (($data['statut'] ?? null) !== 'en_cours') {
+                $erreurs['statut'] = 'en_cours attendu à la création';
+            }
+            if (self::normaliserDateCreation($data['cree_le'] ?? null) === null) {
+                $erreurs['cree_le'] = 'date au format AAAA-MM-JJ ou AAAA-MM-JJ HH:MM:SS attendue';
+            }
+
+            return $erreurs;
+        }
+
+        if ($operation !== 'statut' || !in_array($data['statut'] ?? null, ['payee', 'annulee'], true)) {
+            $erreurs['statut'] = 'payee ou annulee attendu';
+        }
+
+        return $erreurs;
+    }
+
+    // Accepte une date ou un horodatage SQLite et retourne le format stocké en base.
+    public static function normaliserDateCreation($date): ?string
+    {
+        if (!is_string($date)) {
+            return null;
+        }
+
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parties)) {
+            if (!checkdate((int) $parties[2], (int) $parties[3], (int) $parties[1])) {
+                return null;
+            }
+            return $date . ' 00:00:00';
+        }
+
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/', $date, $parties)
+            && checkdate((int) $parties[2], (int) $parties[3], (int) $parties[1])) {
+            return $date;
+        }
+
+        return null;
+    }
+
     // Les clients proposés dans les filtres et le formulaire.
     public function clients()
     {
