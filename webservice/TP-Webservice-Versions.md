@@ -194,8 +194,13 @@ Contrôlez : statut `200`, en-tête `Content-Type: application/json`, corps JSON
 ### Questions
 
 1. Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?
+=> `Quand la table commandes est vide, GET /api/v1/commandes renvoie une liste vide : [], avec le statut 200 OK. Oui, c’est du JSON valide mais juste vide`
 2. Comparez la page `/commandes` et la réponse JSON : quelles données sont identiques, lesquelles diffèrent ?
-
+| Identique | Différent |
+|---|---|
+| ID, client, date, statut et total de la commande | La page affiche le nombre de lignes ; l’API détaille chaque ligne |
+|  | La page formate les dates, statuts et montants ; l’API renvoie les valeurs brutes |
+|  | La page est paginée et filtrable ; l’API renvoie toutes les commandes |
 **Commit** : `feat(api): GET /api/v1/commandes`
 
 ---
