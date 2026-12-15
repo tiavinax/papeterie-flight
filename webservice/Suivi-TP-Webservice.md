@@ -19,7 +19,7 @@
 | 3 | Codes HTTP et erreurs JSON | Fait | 30 |4478d4e |
 | 4 | POST, PUT, DELETE | Fait | 40 | a2171fb |
 | 5 | Validation et format d'erreur v1 | Fait | 30 | a751246 |
-| 6 | Pourquoi versionner (exercice) | À faire | | |
+| 6 | Pourquoi versionner (exercice) | Fait | | |
 | 7 | Version 2 | À faire | | |
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
@@ -111,7 +111,7 @@ Content-Length: 282
 ```bash
 curl -i -X PUT http://localhost:8000/api/v1/commandes/21 \
   -H 'Content-Type: application/json' \
-  -b 'PHPSESSID=3jh1o4217ik79iv8iheoq2hpqv' \
+  -b 'PHPSESSID=<cookie masqué>' \
   -d '{"statut":"payee"}'
 
 HTTP/1.1 200 OK
@@ -132,7 +132,7 @@ Content-Length: 279
 
 ```bash
 curl -i -X DELETE http://localhost:8000/api/v1/commandes/9 \
-  -b 'PHPSESSID=3jh1o4217ik79iv8iheoq2hpqv'
+  -b 'PHPSESSID=<cookie masqué>'
 
 HTTP/1.1 204 No Content
 Host: localhost:8000
@@ -153,7 +153,7 @@ Le status du commande devient annulée, le stock est restauré et l'historique e
 ```bash
 curl -i -X POST http://localhost:8000/api/v1/commandes \
   -H 'Content-Type: application/json' \
-  -b 'PHPSESSID=3jh1o4217ik79iv8iheoq2hpqv' \
+  -b 'PHPSESSID=<cookie masqué>' \
   -d '{"client_id":0,"lignes":[{"produit_id":1,"quantite":1}],"statut":"en_cours","cree_le":"2026-12-15"}'
 
 HTTP/1.1 400 Bad Request
@@ -188,12 +188,12 @@ Content-Length: 59
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
-| 1 | Ajouter le champ `email` | | |
-| 2 | Renommer `date_cmd` en `date_commande` | | |
-| 3 | Passer `montant` à un objet `{valeur, devise}` | | |
-| 4 | Ajouter le paramètre facultatif `?statut=` | | |
-| 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
-| 6 | Renvoyer 404 au lieu d'une liste vide | | |
+| 1 | Ajouter le champ `email` | Compatible | Un client existant peut ignorer ce nouveau champ et continuer à lire les champs qu'il connaît. |
+| 2 | Renommer `date_cmd` en `date_commande` | Cassant | Les clients qui lisent `date_cmd` ne trouveront plus cette propriété. |
+| 3 | Passer `montant` à un objet `{valeur, devise}` | Cassant | Le type de `montant` change d'un nombre à un objet, ce qui casse les traitements qui attendent un nombre. |
+| 4 | Ajouter le paramètre facultatif `?statut=` | Compatible | Les anciens appels sans paramètre gardent le même comportement. |
+| 5 | Entourer la liste d'un objet `{ "data": [...] }` | Cassant | La réponse passe d'un tableau à un objet et les clients ne peuvent plus parcourir directement la liste. |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Les clients qui attendent un `200` et un tableau vide recevront un statut différent et un autre traitement à gérer. |
 
 ---
 
