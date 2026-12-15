@@ -20,6 +20,7 @@ require __DIR__ . '/../app/models/Utilisateur.php';
 require __DIR__ . '/../app/models/Client.php';
 require __DIR__ . '/../app/models/Produit.php';
 require __DIR__ . '/../app/models/Commande.php';
+require __DIR__ . '/../app/api/v1/CommandeControllerV1.php';
 require __DIR__ . '/../app/controllers/AccueilController.php';
 require __DIR__ . '/../app/controllers/AuthController.php';
 require __DIR__ . '/../app/controllers/ClientController.php';
@@ -31,6 +32,8 @@ require __DIR__ . '/../app/controllers/AdministrationController.php';
 require __DIR__ . '/../app/controllers/VerificationEmailController.php';
 require __DIR__ . '/../app/controllers/JournalController.php';
 require __DIR__ . '/../app/controllers/CorbeilleController.php';
+// ============ New ======================
+
 
 // Base de données
 $pdo = connexion_base();
@@ -43,6 +46,7 @@ $modeleUtilisateur = new Utilisateur($pdo);
 $modeleClient = new Client($pdo);
 $modeleProduit = new Produit($pdo);
 $modeleCommande = new Commande($pdo);
+$commandesApiV1 = new CommandeControllerV1($modeleCommande);
 
 // Contrôleurs
 $accueil = new AccueilController($modeleClient, $modeleProduit, $modeleCommande);
@@ -59,5 +63,6 @@ $corbeille = new CorbeilleController($modeleClient, $modeleProduit);
 
 // Routes (adresses du site)
 require __DIR__ . '/../app/config/routes.php';
+require __DIR__ . '/../app/api/routes.php';
 
 Flight::start();

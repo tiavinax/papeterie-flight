@@ -267,6 +267,75 @@ class Commande
         return $commande;
     }
 
+    // Liste les commandes et leurs lignes pour l'API, dans une seule requête jointe.
+    public function listerPourApi()
+    {
+        return $this->chargerPourApi();
+    }
+
+    // Retourne une commande avec ses lignes pour l'API, ou null si elle n'existe pas.
+    public function trouverPourApi($id)
+    {
+        $commandes = $this->chargerPourApi((int) $id);
+        return $commandes[0] ?? null;
+    }
+
+    private function chargerPourApi($id = null)
+    {
+        $sql = 'SELECT c.id, c.statut, c.cree_le, c.utilisateur_id,
+                       cl.id AS client_id, cl.nom AS client,
+                       u.nom AS utilisateur,
+                       l.produit_id, p.nom AS produit, l.quantite, l.prix_unitaire
+                FROM commandes c
+                JOIN clients cl ON cl.id = c.client_id
+                JOIN utilisateurs u ON u.id = c.utilisateur_id
+                LEFT JOIN lignes_commande l ON l.commande_id = c.id
+                LEFT JOIN produits p ON p.id = l.produit_id';
+        $parametres = [];
+        if ($id !== null) {
+            $sql .= ' WHERE c.id = :id';
+            $parametres['id'] = $id;
+        }
+        $sql .= ' ORDER BY c.cree_le DESC, c.id DESC, p.nom';
+
+        $requete = $this->pdo->prepare($sql);
+        $requete->execute($parametres);
+
+        $commandes = [];
+        foreach ($requete->fetchAll() as $ligne) {
+            $commandeId = (int) $ligne['id'];
+            if (!isset($commandes[$commandeId])) {
+                $commandes[$commandeId] = [
+                    'id' => $commandeId,
+                    'statut' => $ligne['statut'],
+                    'cree_le' => $ligne['cree_le'],
+                    'utilisateur_id' => (int) $ligne['utilisateur_id'],
+                    'client_id' => (int) $ligne['client_id'],
+                    'client' => $ligne['client'],
+                    'utilisateur' => $ligne['utilisateur'],
+                    'lignes' => [],
+                    'total' => 0,
+                ];
+            }
+
+            if ($ligne['produit_id'] !== null) {
+                $quantite = (int) $ligne['quantite'];
+                $prixUnitaire = (int) $ligne['prix_unitaire'];
+                $totalLigne = $quantite * $prixUnitaire;
+                $commandes[$commandeId]['lignes'][] = [
+                    'produit_id' => (int) $ligne['produit_id'],
+                    'nom' => $ligne['produit'],
+                    'quantite' => $quantite,
+                    'prix_unitaire' => $prixUnitaire,
+                    'total' => $totalLigne,
+                ];
+                $commandes[$commandeId]['total'] += $totalLigne;
+            }
+        }
+
+        return array_values($commandes);
+    }
+
     // Enregistre une commande et retire les quantités du stock.
     // $lignes : liste de ['produit_id' => ..., 'quantite' => ...].
     // Lance une Exception (avec un message lisible) si quelque chose ne va pas.

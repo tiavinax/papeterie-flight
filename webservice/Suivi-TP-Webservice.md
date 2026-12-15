@@ -13,9 +13,9 @@
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | Fait | 06 | |
-| 1 | Isoler le modèle | À faire | | |
-| 2 | Première route API v1 | À faire | | |
+| 0 | Préparation | Fait | 06 | 962aefe |
+| 1 | Isoler le modèle | Fait | 01 | x |
+| 2 | Première route API v1 | En cours | | |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |
@@ -33,10 +33,16 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 ### Partie 2 — `GET /api/v1/commandes`
 
-```
-(commande + réponse)
-```
+```bash
+tiavina-anjaranomena@tiavina-anjaranomena-HP-ProBook-650-G1:~$ curl -i http://localhost:8000/api/v1/commandes
+HTTP/1.1 200 OK
+Content-Type: application/json (type de donnee json)
+Content-Length: 7079
 
+[{"id":20,"statut":"annulee","cree_le":"2026-12-08 09:08:12","utilisateur_id":6,"client_id":8,"client":"Coll\u00e8ge Saint-Michel","utilisateur":"TIAVINA","lignes":[{"produit_id":7,"nom":"Cahier 200 pages","quantite":2,"prix_unitaire":8000,"total":16000},{"produit_id":1,"nom":"Cahier A4 96 pages","quantite":1,"prix_unitaire":3500,"total":3500}]}]
+
+(corps tronqué pour la lisibilité)
+```
 ### Partie 3 — 404 JSON
 
 ```
